@@ -15,10 +15,156 @@
             width: 100vw;
             height: 100vh;
         }
+        
+        /* Modern UI Toggle Button */
+        #uiToggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 2000;
+            transition: all 0.2s;
+        }
+        #uiToggle:hover {
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Modern UI Panel */
+        #modernUI {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 280px;
+            padding: 20px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            display: none;
+        }
+        #modernUI.active {
+            display: block;
+        }
+        #modernUI h2 {
+            margin: 0 0 20px 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #000;
+            cursor: pointer;
+        }
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #000;
+            cursor: pointer;
+            border: none;
+        }
+        .control-group input[type="color"] {
+            width: 100%;
+            height: 40px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #modernUI button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #000;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        #modernUI button:hover {
+            opacity: 0.9;
+        }
+        #modernUI button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
     </style>
 </head>
 <body>
     <canvas id="canvas"></canvas>
+    
+    <!-- UI Toggle Button -->
+    <button id="uiToggle">Switch to Modern UI</button>
+    
+    <!-- Modern UI Panel -->
+    <div id="modernUI">
+        <h2>Controls</h2>
+        
+        <div class="control-group">
+            <label>Shape</label>
+            <input type="range" id="shapeSlider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label>Turns</label>
+            <input type="range" id="turnsSlider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label>Decay</label>
+            <input type="range" id="decaySlider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label>Complexity</label>
+            <input type="range" id="complexitySlider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label>Twist</label>
+            <input type="range" id="twistSlider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label>Background</label>
+            <input type="color" id="bgColorPicker" value="#ffffff">
+        </div>
+        
+        <button id="exportSVGBtn">Export SVG</button>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.min.js"></script>
     <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
@@ -566,34 +712,34 @@
                 });
             }
 
-            // Add cross-section walls at both ends if enabled
-            if (params.showCrossSection) {
-                const uMax = 2 * Math.PI * params.N;
-                const uPositions = [0, uMax]; // Start and end
+            // Add cross-section walls at both ends - ALWAYS add for proper occlusion
+            const uMax = 2 * Math.PI * params.N;
+            const uPositions = [0, uMax]; // Start and end
 
-                uPositions.forEach(u => {
-                    if (params.renderStyle === 'Solid') {
-                        // Render solid cross-section
-                        const csGeometry = buildCrossSectionWall(params, u);
-                        const csMaterial = new THREE.MeshStandardMaterial({
-                            color: params.crossSectionColor,
-                            side: THREE.DoubleSide,
-                            metalness: 0.5,
-                            roughness: 0.4
-                        });
-                        const csMesh = new THREE.Mesh(csGeometry, csMaterial);
-                        meshGroup.add(csMesh);
-                    } else {
-                        // Render invisible depth mesh for cross-section to occlude lines behind it
-                        const csGeometry = buildCrossSectionWall(params, u);
-                        const csDepthMaterial = new THREE.MeshBasicMaterial({
-                            colorWrite: false,
-                            side: THREE.DoubleSide
-                        });
-                        const csDepthMesh = new THREE.Mesh(csGeometry, csDepthMaterial);
-                        meshGroup.add(csDepthMesh);
+            uPositions.forEach(u => {
+                if (params.renderStyle === 'Solid') {
+                    // Render solid cross-section
+                    const csGeometry = buildCrossSectionWall(params, u);
+                    const csMaterial = new THREE.MeshStandardMaterial({
+                        color: params.showCrossSection ? params.crossSectionColor : params.outerColor,
+                        side: THREE.DoubleSide,
+                        metalness: 0.5,
+                        roughness: 0.4
+                    });
+                    const csMesh = new THREE.Mesh(csGeometry, csMaterial);
+                    meshGroup.add(csMesh);
+                } else {
+                    // ALWAYS render invisible depth mesh for cross-section to occlude lines behind it
+                    const csGeometry = buildCrossSectionWall(params, u);
+                    const csDepthMaterial = new THREE.MeshBasicMaterial({
+                        colorWrite: false,
+                        side: THREE.DoubleSide
+                    });
+                    const csDepthMesh = new THREE.Mesh(csGeometry, csDepthMaterial);
+                    meshGroup.add(csDepthMesh);
 
-                        // Render wireframe cross-section on top
+                    // Only render wireframe cross-section on top if showCrossSection is enabled
+                    if (params.showCrossSection) {
                         const csLines = buildCrossSectionWireframe(params, u);
                         csLines.forEach(line => {
                             line.material.depthTest = true;
@@ -602,8 +748,8 @@
                             meshGroup.add(line);
                         });
                     }
-                });
-            }
+                }
+            });
         }
 
         // ===== PARAMETERS & UI =====
@@ -636,12 +782,12 @@
             lineWidth: 1,
             outerColor: '#333333',
             innerColor: '#555555',
-            backgroundColor: '#e8e8e8',
+            backgroundColor: '#ffffff',  // Changed to white
             showGrid: false,
 
-            // Cross-section
-            showCrossSection: false,
-            crossSectionColor: '#ff3333',
+            // Cross-section - enabled by default
+            showCrossSection: true,
+            crossSectionColor: '#000000',  // Black
             crossSectionSpokes: 24,
             crossSectionCircles: 3
         };
@@ -655,6 +801,7 @@
 
         // Setup dat.GUI controls
         const gui = new dat.GUI({ width: 320 });
+        let useModernUI = false;
 
         // Geometry folder
         const geoFolder = gui.addFolder('Geometry');
@@ -744,8 +891,8 @@
                     showMeridians: true, showParallels: true, showInnerSurface: true, occludeInner: true,
                     lineWidth: 1,
                     outerColor: '#333333', innerColor: '#555555',
-                    backgroundColor: '#e8e8e8', showGrid: false,
-                    showCrossSection: false, crossSectionColor: '#ff3333', crossSectionSpokes: 24, crossSectionCircles: 3
+                    backgroundColor: '#ffffff', showGrid: false,
+                    showCrossSection: true, crossSectionColor: '#000000', crossSectionSpokes: 24, crossSectionCircles: 3
                 },
                 denes: {
                     N: 2.75, R: 1.65, r0: 0.55, mode: 'Exponential', k: 0.18, rMin: 0.015,
@@ -823,6 +970,7 @@
         }
 
         function downloadSVG() {
+            console.time('SVG Generation');
             const width = window.innerWidth;
             const height = window.innerHeight;
 
@@ -841,6 +989,7 @@
             let svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">
 <rect width="100%" height="100%" fill="${currentParams.backgroundColor}"/>
+<!-- Parameters: showCrossSection=${currentParams.showCrossSection}, occludeInner=${currentParams.occludeInner} -->
 <g id="mesh">
 `;
 
@@ -853,12 +1002,33 @@
                 return { x, y, z: -vector.z };
             }
 
+            // Helper to check if triangle is backfacing (optimization: skip backfaces)
+            function isBackfacing(v1, v2, v3) {
+                // Calculate normal using cross product in screen space
+                const ax = v2.x - v1.x, ay = v2.y - v1.y;
+                const bx = v3.x - v1.x, by = v3.y - v1.y;
+                const cross = ax * by - ay * bx;
+                // Backface if counter-clockwise (positive cross product in our coordinate system)
+                // Since we're using occluding meshes, we want to keep front-facing triangles
+                return cross > 0;
+            }
+
             // Collect all elements (triangles and line segments) with depth for sorting
             const elements = [];
+            let skippedBackfaces = 0;
+            let skippedTinyTriangles = 0;
+            
+            // Enable/disable optimizations for debugging
+            // Temporarily disabled backface culling to ensure correctness
+            const ENABLE_BACKFACE_CULLING = false;
+            const ENABLE_TINY_TRIANGLE_CULLING = true;
 
-            // Collect occluding triangles
+            // Collect occluding triangles with optimizations
+            let occludingMeshCount = 0;
             meshGroup.traverse((child) => {
                 if (child.isMesh && child.material.colorWrite === false) {
+                    occludingMeshCount++;
+                    console.log(`Found occluding mesh #${occludingMeshCount} with ${child.geometry.index?.count || 0} indices`);
                     const geometry = child.geometry;
                     const index = geometry.index;
                     const positions = geometry.attributes.position;
@@ -886,6 +1056,21 @@
                             const p1 = project3DTo2D(v1);
                             const p2 = project3DTo2D(v2);
                             const p3 = project3DTo2D(v3);
+
+                            // Skip backfacing triangles (optimization)
+                            if (ENABLE_BACKFACE_CULLING && isBackfacing(p1, p2, p3)) {
+                                skippedBackfaces++;
+                                continue;
+                            }
+
+                            // Skip very small triangles (< 0.5 pixel area)
+                            if (ENABLE_TINY_TRIANGLE_CULLING) {
+                                const area = Math.abs((p2.x - p1.x) * (p3.y - p1.y) - (p3.x - p1.x) * (p2.y - p1.y)) / 2;
+                                if (area < 0.5) {
+                                    skippedTinyTriangles++;
+                                    continue;
+                                }
+                            }
 
                             const avgZ = (p1.z + p2.z + p3.z) / 3;
 
@@ -935,18 +1120,81 @@
             });
 
             // Sort by depth (back to front - lower z values first)
+            console.log('Sorting elements...');
             elements.sort((a, b) => a.depth - b.depth);
 
-            // Render all elements in sorted order
+            const triangleCount = elements.filter(e => e.type === 'triangle').length;
+            const lineCount = elements.filter(e => e.type === 'line').length;
+            console.log(`Found ${occludingMeshCount} occluding meshes`);
+            
+            if (occludingMeshCount === 0) {
+                console.warn('⚠️ WARNING: No occluding meshes found! Make sure "Occlude inner mesh" is enabled in the UI.');
+                console.warn('⚠️ Without occlusion, the SVG will have an X-ray effect showing inner geometry.');
+            }
+            
+            console.log(`Optimization: Skipped ${skippedBackfaces} backfaces, ${skippedTinyTriangles} tiny triangles`);
+            console.log(`Rendering: ${triangleCount} triangles, ${lineCount} line segments`);
+            
+            // Show depth range for debugging
+            if (elements.length > 0) {
+                const depths = elements.map(e => e.depth);
+                console.log(`Depth range: ${Math.min(...depths).toFixed(2)} to ${Math.max(...depths).toFixed(2)}`);
+            }
+
+            // Render all elements in sorted order (optimized output)
+            console.log('Generating SVG markup...');
+            const precision = 1; // Reduced precision for smaller file size
+            
+            // Group consecutive lines by color/style to create paths
+            let currentPath = null;
+            let pathSegments = [];
+            
             elements.forEach(element => {
                 if (element.type === 'triangle') {
-                    svg += `<polygon points="${element.p1.x.toFixed(2)},${element.p1.y.toFixed(2)} ${element.p2.x.toFixed(2)},${element.p2.y.toFixed(2)} ${element.p3.x.toFixed(2)},${element.p3.y.toFixed(2)}" fill="${currentParams.backgroundColor}"/>\n`;
+                    // Flush any pending path
+                    if (currentPath) {
+                        svg += `<path d="${pathSegments.join(' ')}" stroke="${currentPath.color}" stroke-width="${currentPath.lineWidth}" stroke-opacity="${currentPath.opacity}" fill="none" stroke-linecap="round"/>\n`;
+                        currentPath = null;
+                        pathSegments = [];
+                    }
+                    
+                    // Render triangle (reduced precision)
+                    svg += `<polygon points="${element.p1.x.toFixed(precision)},${element.p1.y.toFixed(precision)} ${element.p2.x.toFixed(precision)},${element.p2.y.toFixed(precision)} ${element.p3.x.toFixed(precision)},${element.p3.y.toFixed(precision)}" fill="${currentParams.backgroundColor}"/>\n`;
                 } else if (element.type === 'line') {
-                    svg += `<line x1="${element.p1.x.toFixed(2)}" y1="${element.p1.y.toFixed(2)}" x2="${element.p2.x.toFixed(2)}" y2="${element.p2.y.toFixed(2)}" stroke="${element.color}" stroke-width="${element.lineWidth}" stroke-opacity="${element.opacity}" stroke-linecap="round"/>\n`;
+                    // Check if we can continue the current path
+                    const sameStyle = currentPath && 
+                        currentPath.color === element.color && 
+                        currentPath.opacity === element.opacity && 
+                        currentPath.lineWidth === element.lineWidth;
+                    
+                    if (!sameStyle) {
+                        // Flush previous path
+                        if (currentPath) {
+                            svg += `<path d="${pathSegments.join(' ')}" stroke="${currentPath.color}" stroke-width="${currentPath.lineWidth}" stroke-opacity="${currentPath.opacity}" fill="none" stroke-linecap="round"/>\n`;
+                        }
+                        // Start new path
+                        currentPath = {
+                            color: element.color,
+                            opacity: element.opacity,
+                            lineWidth: element.lineWidth
+                        };
+                        pathSegments = [`M${element.p1.x.toFixed(precision)},${element.p1.y.toFixed(precision)}`, `L${element.p2.x.toFixed(precision)},${element.p2.y.toFixed(precision)}`];
+                    } else {
+                        // Continue current path
+                        pathSegments.push(`M${element.p1.x.toFixed(precision)},${element.p1.y.toFixed(precision)}`, `L${element.p2.x.toFixed(precision)},${element.p2.y.toFixed(precision)}`);
+                    }
                 }
             });
+            
+            // Flush any remaining path
+            if (currentPath) {
+                svg += `<path d="${pathSegments.join(' ')}" stroke="${currentPath.color}" stroke-width="${currentPath.lineWidth}" stroke-opacity="${currentPath.opacity}" fill="none" stroke-linecap="round"/>\n`;
+            }
 
-            svg += `</g>\n</svg>`;
+            svg += `</g>\n<!-- Stats: ${triangleCount} triangles, ${lineCount} lines, ${occludingMeshCount} meshes -->\n</svg>`;
+
+            console.timeEnd('SVG Generation');
+            console.log(`SVG size: ${(svg.length / 1024).toFixed(2)} KB`);
 
             // Download SVG
             const blob = new Blob([svg], { type: 'image/svg+xml' });
@@ -1011,6 +1259,118 @@
             };
             input.click();
         }
+
+        // ===== MODERN UI SETUP =====
+        const modernUI = document.getElementById('modernUI');
+        const uiToggle = document.getElementById('uiToggle');
+        
+        // Get modern UI controls
+        const shapeSlider = document.getElementById('shapeSlider');
+        const turnsSlider = document.getElementById('turnsSlider');
+        const decaySlider = document.getElementById('decaySlider');
+        const complexitySlider = document.getElementById('complexitySlider');
+        const twistSlider = document.getElementById('twistSlider');
+        const bgColorPicker = document.getElementById('bgColorPicker');
+        const exportSVGBtn = document.getElementById('exportSVGBtn');
+        
+        // Sync sliders with current params
+        function syncModernUI() {
+            // Shape: average of R and r0
+            const shapeValue = ((currentParams.R - 0.5) / 4.5 + (currentParams.r0 - 0.1) / 1.4) / 2;
+            shapeSlider.value = shapeValue;
+            
+            // Turns: N
+            turnsSlider.value = (currentParams.N - 0.5) / 5.5;
+            
+            // Decay: average of k and rMin
+            decaySlider.value = (currentParams.k / 0.6 + currentParams.rMin / 0.3) / 2;
+            
+            // Complexity: average of uDiv and vDiv
+            complexitySlider.value = ((currentParams.uDiv - 16) / 464 + (currentParams.vDiv - 16) / 144) / 2;
+            
+            // Twist: average of twist and h
+            twistSlider.value = (currentParams.twist / (4 * Math.PI) + 0.5 + (currentParams.h / 4 + 0.5)) / 2;
+            
+            // Background
+            bgColorPicker.value = currentParams.backgroundColor;
+        }
+        
+        // Modern UI event handlers
+        shapeSlider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            currentParams.R = 0.5 + value * 4.5;
+            currentParams.r0 = 0.1 + value * 1.4;
+            updateMesh(currentParams);
+            gui.updateDisplay();
+        });
+        
+        turnsSlider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            currentParams.N = 0.5 + value * 5.5;
+            updateMesh(currentParams);
+            gui.updateDisplay();
+        });
+        
+        decaySlider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            currentParams.k = value * 0.6;
+            currentParams.rMin = value * 0.3;
+            updateMesh(currentParams);
+            gui.updateDisplay();
+        });
+        
+        complexitySlider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            currentParams.uDiv = Math.floor((16 + value * 464) / 8) * 8;
+            currentParams.vDiv = Math.floor((16 + value * 144) / 4) * 4;
+            updateMesh(currentParams);
+            gui.updateDisplay();
+        });
+        
+        twistSlider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            currentParams.twist = (value - 0.5) * 4 * Math.PI;
+            currentParams.h = (value - 0.5) * 4;
+            updateMesh(currentParams);
+            gui.updateDisplay();
+        });
+        
+        bgColorPicker.addEventListener('input', (e) => {
+            currentParams.backgroundColor = e.target.value;
+            scene.background = new THREE.Color(currentParams.backgroundColor);
+            gui.updateDisplay();
+        });
+        
+        exportSVGBtn.addEventListener('click', () => {
+            exportSVGBtn.disabled = true;
+            exportSVGBtn.textContent = 'Exporting...';
+            downloadSVG();
+            setTimeout(() => {
+                exportSVGBtn.disabled = false;
+                exportSVGBtn.textContent = 'Export SVG';
+            }, 1000);
+        });
+        
+        // UI Toggle
+        uiToggle.addEventListener('click', () => {
+            useModernUI = !useModernUI;
+            
+            if (useModernUI) {
+                // Switch to modern UI
+                gui.domElement.style.display = 'none';
+                modernUI.classList.add('active');
+                uiToggle.textContent = 'Switch to Classic UI';
+                syncModernUI();
+            } else {
+                // Switch back to dat.GUI
+                gui.domElement.style.display = 'block';
+                modernUI.classList.remove('active');
+                uiToggle.textContent = 'Switch to Modern UI';
+            }
+        });
+        
+        // Initialize modern UI values
+        syncModernUI();
 
         // ===== ANIMATION LOOP =====
         function animate() {
